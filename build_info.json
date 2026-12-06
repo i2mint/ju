@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-22T23:30:38Z",
+  "built_at": "2026-12-06T01:11:19Z",
   "package": {
     "name": "ju",
-    "version": "0.1.44",
+    "version": "0.1.45",
     "display_name": "ju",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "960883934b7ccdcd874a7e26234772ae74740bd2",
-    "short_commit": "9608839",
+    "commit": "3150de0a8019e654ce40a370282cfa99bed76630",
+    "short_commit": "3150de0",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/ju",
-    "commit_url": "https://github.com/i2mint/ju/commit/960883934b7ccdcd874a7e26234772ae74740bd2",
+    "commit_url": "https://github.com/i2mint/ju/commit/3150de0a8019e654ce40a370282cfa99bed76630",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/ju",
-    "sha": "960883934b7ccdcd874a7e26234772ae74740bd2",
+    "sha": "3150de0a8019e654ce40a370282cfa99bed76630",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "45083466351",
-    "run_url": "https://github.com/i2mint/ju/actions/runs/45083466351",
+    "run_id": "47591614258",
+    "run_url": "https://github.com/i2mint/ju/actions/runs/47591614258",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.23",
+    "epythet": "0.2.26",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -60,14 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.1.44",
-    "relation": "same",
+    "latest": "0.1.46",
+    "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/ju && cd ju\ngit checkout 960883934b7ccdcd874a7e26234772ae74740bd2\npip install \"epythet==0.2.23\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/ju && cd ju\ngit checkout 3150de0a8019e654ce40a370282cfa99bed76630\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": true,
-    "notes": []
+    "aligned": false,
+    "notes": [
+      "The documented version (0.1.45) is behind the latest release on PyPI (0.1.46): `pip install ju` gives newer code than these docs describe."
+    ]
   }
 }

@@ -278,6 +278,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">keyword</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">deepcopy</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
@@ -509,9 +510,9 @@
     <span class="n">title</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\s+"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">title</span><span class="p">)</span>
     <span class="n">pyname</span> <span class="o">=</span> <span class="n">title</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>  <span class="c1"># TODO: Should we? Get control over this?</span>
     <span class="c1"># assert pyname is a valid Python identifier</span>
-    <span class="k">assert</span> <span class="p">(</span>
-        <span class="n">pyname</span><span class="o">.</span><span class="n">isidentifier</span><span class="p">()</span>
-    <span class="p">),</span> <span class="sa">f</span><span class="s2">"Invalid Python identifier: </span><span class="si">{</span><span class="n">pyname</span><span class="si">}</span><span class="s2">, computed from title: </span><span class="si">{</span><span class="n">original_title</span><span class="si">}</span><span class="s2">"</span>
+    <span class="k">assert</span> <span class="n">pyname</span><span class="o">.</span><span class="n">isidentifier</span><span class="p">(),</span> <span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"Invalid Python identifier: </span><span class="si">{</span><span class="n">pyname</span><span class="si">}</span><span class="s2">, computed from title: </span><span class="si">{</span><span class="n">original_title</span><span class="si">}</span><span class="s2">"</span>
+    <span class="p">)</span>
     <span class="k">return</span> <span class="n">pyname</span></div>
 
 
@@ -733,10 +734,13 @@
 <span class="sd">    calls bind required parameters in schema order.</span>
 
 <span class="sd">    A 'properties' schema with no ``required`` key at all keeps the legacy behavior</span>
-<span class="sd">    (only properties with their own ``default`` are optional, ``default_default`` is</span>
-<span class="sd">    not applied), so positional callers of such schemas are not re-bound. Say</span>
-<span class="sd">    ``'required': []`` to make everything optional. A malformed ``required``</span>
-<span class="sd">    (not a list) raises ``ValueError``.</span>
+<span class="sd">    for now (only properties with their own ``default`` are optional,</span>
+<span class="sd">    ``default_default`` is not applied), so positional callers of such schemas are not</span>
+<span class="sd">    re-bound, but it emits a ``FutureWarning``: JSON Schema says no ``required`` key</span>
+<span class="sd">    means nothing is required, and a future release will follow it. Say</span>
+<span class="sd">    ``'required': []`` to make everything optional now, or list the required</span>
+<span class="sd">    names to keep today's signature. A malformed ``required`` (not a list) raises</span>
+<span class="sd">    ``ValueError``.</span>
 
 <span class="sd">    &gt;&gt;&gt; schema = {'title': 'earth',</span>
 <span class="sd">    ...  'type': 'object',</span>
@@ -807,6 +811,8 @@
     <span class="k">elif</span> <span class="s2">"properties"</span> <span class="ow">in</span> <span class="n">json_schema</span><span class="p">:</span>
         <span class="n">properties</span> <span class="o">=</span> <span class="n">json_schema</span><span class="p">[</span><span class="s2">"properties"</span><span class="p">]</span>
         <span class="n">required</span> <span class="o">=</span> <span class="n">_required_names</span><span class="p">(</span><span class="n">json_schema</span><span class="p">)</span>  <span class="c1"># None when there is no such key</span>
+        <span class="k">if</span> <span class="n">required</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">_warn_if_missing_required_will_change</span><span class="p">(</span><span class="n">properties</span><span class="p">)</span>
         <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">properties</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
             <span class="n">is_required</span> <span class="o">=</span> <span class="n">required</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">required</span>
             <span class="n">name</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">pynames</span><span class="p">)</span>
@@ -845,6 +851,25 @@
 
 <span class="c1"># -------------------------------------------------------------------------------------</span>
 <span class="c1"># Utils</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_warn_if_missing_required_will_change</span><span class="p">(</span><span class="n">properties</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Warn when a schema with no ``required`` key will be read differently once the</span>
+<span class="sd">    JSON Schema semantics (no ``required`` key means nothing is required) are adopted:</span>
+<span class="sd">    that is, when a property has no ``default`` of its own."""</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span>
+        <span class="ow">not</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"default"</span> <span class="ow">in</span> <span class="n">field</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">properties</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+    <span class="p">):</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+            <span class="s2">"json_schema_to_signature: this schema has no 'required' key, so its "</span>
+            <span class="s2">"properties without a 'default' are currently required. In a future "</span>
+            <span class="s2">"release they will be optional (JSON Schema semantics), and optional "</span>
+            <span class="s2">"parameters will move after required ones. Add an explicit 'required' "</span>
+            <span class="s2">"list to keep today's signature."</span><span class="p">,</span>
+            <span class="ne">FutureWarning</span><span class="p">,</span>
+            <span class="n">stacklevel</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+        <span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_required_names</span><span class="p">(</span><span class="n">json_schema</span><span class="p">:</span> <span class="nb">dict</span><span class="p">):</span>
@@ -1081,7 +1106,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=aaf63c28"></script>
+</div><script src="../../_static/documentation_options.js?v=03b6484e"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

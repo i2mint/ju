@@ -1,4 +1,4 @@
-> built 2026-11-22 23:30 UTC from 9608839 (master) · ju 0.1.44. Details: build_info.json
+> built 2026-12-06 01:11 UTC from 3150de0 (master) · ju 0.1.45. Details: build_info.json
 
 # index.html.md
 
@@ -352,10 +352,13 @@ first, optional ones after, each group keeping the schema’s order, so position
 calls bind required parameters in schema order.
 
 A ‘properties’ schema with no `required` key at all keeps the legacy behavior
-(only properties with their own `default` are optional, `default_default` is
-not applied), so positional callers of such schemas are not re-bound. Say
-`'required': []` to make everything optional. A malformed `required`
-(not a list) raises `ValueError`.
+for now (only properties with their own `default` are optional,
+`default_default` is not applied), so positional callers of such schemas are not
+re-bound, but it emits a `FutureWarning`: JSON Schema says no `required` key
+means nothing is required, and a future release will follow it. Say
+`'required': []` to make everything optional now, or list the required
+names to keep today’s signature. A malformed `required` (not a list) raises
+`ValueError`.
 
 ```pycon
 >>> schema = {'title': 'earth',
@@ -848,7 +851,7 @@ file_format: ‘yaml’ or ‘json’ (used if openapi_spec is a dict)
 * **Returns:**
   imported client module
 
-### ju.oas.get_routes(d, include_methods=('patch', 'post', 'put', 'get', 'options', 'head', 'delete'))
+### ju.oas.get_routes(d, include_methods=('post', 'get', 'put', 'options', 'delete', 'patch', 'head'))
 
 Takes OpenAPI specification dict ‘d’ and returns the key-paths to all the endpoints.
 
@@ -2261,16 +2264,18 @@ See also the online tool: [https://navneethg.github.io/jsonschemaviewer/](https:
 
 # About this build
 
-This documentation was built on **2026-11-22 23:30 UTC** from commit <a href="https://github.com/i2mint/ju/commit/960883934b7ccdcd874a7e26234772ae74740bd2"><code>9608839</code></a> on branch <code>master</code>, for **ju 0.1.44** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 01:11 UTC** from commit <a href="https://github.com/i2mint/ju/commit/3150de0a8019e654ce40a370282cfa99bed76630"><code>3150de0</code></a> on branch <code>master</code>, for **ju 0.1.45** (from <code>pyproject.toml</code>).
 
-#### NOTE
-Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
+#### WARNING
+The documentation and the package may be misaligned:
+
+- The documented version (0.1.45) is behind the latest release on PyPI (0.1.46): `pip install ju` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                  |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/ju/commit/960883934b7ccdcd874a7e26234772ae74740bd2"><code>960883934b7ccdcd874a7e26234772ae74740bd2</code></a> |
+| Commit              | <a href="https://github.com/i2mint/ju/commit/3150de0a8019e654ce40a370282cfa99bed76630"><code>3150de0a8019e654ce40a370282cfa99bed76630</code></a> |
 | Branch              | <code>master</code>                                                                                                                              |
 | Tags at this commit | none                                                                                                                                             |
 | Working tree        | clean                                                                                                                                            |
@@ -2281,15 +2286,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/ju</code>                                                                     |
-| Run          | <a href="https://github.com/i2mint/ju/actions/runs/45083466351">45083466351</a>            |
+| Run          | <a href="https://github.com/i2mint/ju/actions/runs/47591614258">47591614258</a>            |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>960883934b7ccdcd874a7e26234772ae74740bd2</code> (in the history of the built commit) |
+| Event commit | <code>3150de0a8019e654ce40a370282cfa99bed76630</code> (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.23  |
+| epythet  | 0.2.26  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -2308,14 +2313,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/ju/0.1.44/">0.1.44</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/ju/0.1.46/">0.1.46</a>, newer than the documented version (0.1.45).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/ju && cd ju
-git checkout 960883934b7ccdcd874a7e26234772ae74740bd2
-pip install "epythet==0.2.23"
+git checkout 3150de0a8019e654ce40a370282cfa99bed76630
+pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

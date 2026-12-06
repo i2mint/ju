@@ -431,10 +431,13 @@ pass <code class="docutils literal notranslate"><span class="pre">Parameter.empt
 first, optional ones after, each group keeping the schema’s order, so positional
 calls bind required parameters in schema order.</p>
 <p>A ‘properties’ schema with no <code class="docutils literal notranslate"><span class="pre">required</span></code> key at all keeps the legacy behavior
-(only properties with their own <code class="docutils literal notranslate"><span class="pre">default</span></code> are optional, <code class="docutils literal notranslate"><span class="pre">default_default</span></code> is
-not applied), so positional callers of such schemas are not re-bound. Say
-<code class="docutils literal notranslate"><span class="pre">'required':</span> <span class="pre">[]</span></code> to make everything optional. A malformed <code class="docutils literal notranslate"><span class="pre">required</span></code>
-(not a list) raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
+for now (only properties with their own <code class="docutils literal notranslate"><span class="pre">default</span></code> are optional,
+<code class="docutils literal notranslate"><span class="pre">default_default</span></code> is not applied), so positional callers of such schemas are not
+re-bound, but it emits a <code class="docutils literal notranslate"><span class="pre">FutureWarning</span></code>: JSON Schema says no <code class="docutils literal notranslate"><span class="pre">required</span></code> key
+means nothing is required, and a future release will follow it. Say
+<code class="docutils literal notranslate"><span class="pre">'required':</span> <span class="pre">[]</span></code> to make everything optional now, or list the required
+names to keep today’s signature. A malformed <code class="docutils literal notranslate"><span class="pre">required</span></code> (not a list) raises
+<code class="docutils literal notranslate"><span class="pre">ValueError</span></code>.</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">schema</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'title'</span><span class="p">:</span> <span class="s1">'earth'</span><span class="p">,</span>
 <span class="gp">... </span> <span class="s1">'type'</span><span class="p">:</span> <span class="s1">'object'</span><span class="p">,</span>
 <span class="gp">... </span> <span class="s1">'properties'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'north'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'type'</span><span class="p">:</span> <span class="s1">'string'</span><span class="p">},</span>
@@ -742,7 +745,7 @@ If the title contains camel case, it will be split into words.</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=aaf63c28"></script>
+</div><script src="../_static/documentation_options.js?v=03b6484e"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

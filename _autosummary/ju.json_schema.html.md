@@ -130,10 +130,13 @@ first, optional ones after, each group keeping the schema’s order, so position
 calls bind required parameters in schema order.
 
 A ‘properties’ schema with no `required` key at all keeps the legacy behavior
-(only properties with their own `default` are optional, `default_default` is
-not applied), so positional callers of such schemas are not re-bound. Say
-`'required': []` to make everything optional. A malformed `required`
-(not a list) raises `ValueError`.
+for now (only properties with their own `default` are optional,
+`default_default` is not applied), so positional callers of such schemas are not
+re-bound, but it emits a `FutureWarning`: JSON Schema says no `required` key
+means nothing is required, and a future release will follow it. Say
+`'required': []` to make everything optional now, or list the required
+names to keep today’s signature. A malformed `required` (not a list) raises
+`ValueError`.
 
 ```pycon
 >>> schema = {'title': 'earth',
