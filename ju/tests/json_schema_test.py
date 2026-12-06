@@ -34,9 +34,25 @@ def test_properties_branch_missing_required_key_keeps_legacy_binding():
             "c": {"type": "integer"},
         },
     }
-    sig = json_schema_to_signature(schema)
+    with pytest.warns(FutureWarning, match="no 'required' key"):
+        sig = json_schema_to_signature(schema)
     assert list(sig.parameters) == ["a", "c", "b"]
     assert sig.bind(1, 2).arguments == {"a": 1, "c": 2}
+
+
+def test_missing_required_key_warns_only_when_the_signature_would_change():
+    import warnings
+
+    all_defaulted = {"properties": {"a": {"default": 1}, "b": {"default": 2}}}
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        json_schema_to_signature(all_defaulted)
+        json_schema_to_signature({"properties": {}})
+        json_schema_to_signature({"properties": {"a": {}}, "required": ["a"]})
+        json_schema_to_signature({"properties": {"a": {}}, "required": []})
+    with pytest.warns(FutureWarning) as record:
+        json_schema_to_signature({"properties": {"a": {}}})
+    assert record[0].filename == __file__  # points at the caller
 
 
 @pytest.mark.parametrize("bad", ["a", True, {"a": 1}, None])
