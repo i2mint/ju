@@ -24,8 +24,8 @@ def test_properties_branch_empty_required_means_all_optional():
     sig.bind()  # no required argument
 
 
-def test_properties_branch_missing_required_key_keeps_legacy_binding():
-    """No ``required`` key: unchanged from before, so positional callers don't re-bind."""
+def test_properties_branch_missing_required_key_means_nothing_is_required():
+    """JSON Schema: no ``required`` key means nothing is required (i2mint/ju#12)."""
     schema = {
         "type": "object",
         "properties": {
@@ -34,25 +34,34 @@ def test_properties_branch_missing_required_key_keeps_legacy_binding():
             "c": {"type": "integer"},
         },
     }
-    with pytest.warns(FutureWarning, match="no 'required' key"):
-        sig = json_schema_to_signature(schema)
+    sig = json_schema_to_signature(schema)
+    assert list(sig.parameters) == ["a", "b", "c"]  # schema order: nothing is reordered
+    assert _defaults(sig) == {"a": None, "b": 5, "c": None}
+    sig.bind()  # nothing required
+    assert sig.bind(1, 2).arguments == {"a": 1, "b": 2}
+
+
+def test_a_missing_required_key_is_the_same_signature_as_an_empty_one():
+    properties = {"a": {"type": "string"}, "b": {"type": "integer", "default": 3}}
+    assert str(json_schema_to_signature({"properties": properties})) == str(
+        json_schema_to_signature({"properties": properties, "required": []})
+    )
+
+
+def test_listing_the_required_names_keeps_the_old_signature():
+    """The migration: what the missing-key schema used to give, say it with ``required``."""
+    properties = {"a": {"type": "integer"}, "b": {"type": "integer", "default": 5}, "c": {"type": "integer"}}
+    sig = json_schema_to_signature({"properties": properties, "required": ["a", "c"]})
     assert list(sig.parameters) == ["a", "c", "b"]
     assert sig.bind(1, 2).arguments == {"a": 1, "c": 2}
 
 
-def test_missing_required_key_warns_only_when_the_signature_would_change():
+def test_no_warning_is_emitted_any_more():
     import warnings
 
-    all_defaulted = {"properties": {"a": {"default": 1}, "b": {"default": 2}}}
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        json_schema_to_signature(all_defaulted)
-        json_schema_to_signature({"properties": {}})
-        json_schema_to_signature({"properties": {"a": {}}, "required": ["a"]})
-        json_schema_to_signature({"properties": {"a": {}}, "required": []})
-    with pytest.warns(FutureWarning) as record:
         json_schema_to_signature({"properties": {"a": {}}})
-    assert record[0].filename == __file__  # points at the caller
 
 
 @pytest.mark.parametrize("bad", ["a", True, {"a": 1}, None])
