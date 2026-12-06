@@ -2,18 +2,18 @@
 
 # About this build
 
-This documentation was built on **2026-12-06 01:11 UTC** from commit <a href="https://github.com/i2mint/ju/commit/3150de0a8019e654ce40a370282cfa99bed76630"><code>3150de0</code></a> on branch <code>master</code>, for **ju 0.1.45** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 15:31 UTC** from commit <a href="https://github.com/i2mint/ju/commit/3527d980d587323af1596781c963a770a0ea9c35"><code>3527d98</code></a> on branch <code>master</code>, for **ju 0.1.46** (from <code>pyproject.toml</code>).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.1.45) is behind the latest release on PyPI (0.1.46): `pip install ju` gives newer code than these docs describe.
+- The documented version (0.1.46) is behind the latest release on PyPI (0.1.47): `pip install ju` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                                                                                                                                  |
 |---------------------|--------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/ju/commit/3150de0a8019e654ce40a370282cfa99bed76630"><code>3150de0a8019e654ce40a370282cfa99bed76630</code></a> |
+| Commit              | <a href="https://github.com/i2mint/ju/commit/3527d980d587323af1596781c963a770a0ea9c35"><code>3527d980d587323af1596781c963a770a0ea9c35</code></a> |
 | Branch              | <code>master</code>                                                                                                                              |
 | Tags at this commit | none                                                                                                                                             |
 | Working tree        | clean                                                                                                                                            |
@@ -24,9 +24,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/ju</code>                                                                     |
-| Run          | <a href="https://github.com/i2mint/ju/actions/runs/47591614258">47591614258</a>            |
+| Run          | <a href="https://github.com/i2mint/ju/actions/runs/47667262544">47667262544</a>            |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>3150de0a8019e654ce40a370282cfa99bed76630</code> (in the history of the built commit) |
+| Event commit | <code>3527d980d587323af1596781c963a770a0ea9c35</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -51,13 +51,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/ju/0.1.46/">0.1.46</a>, newer than the documented version (0.1.45).
+Latest release: <a href="https://pypi.org/project/ju/0.1.47/">0.1.47</a>, newer than the documented version (0.1.46).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/ju && cd ju
-git checkout 3150de0a8019e654ce40a370282cfa99bed76630
+git checkout 3527d980d587323af1596781c963a770a0ea9c35
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

@@ -129,13 +129,11 @@ pass `Parameter.empty` to make them required anyway). Required parameters come
 first, optional ones after, each group keeping the schema’s order, so positional
 calls bind required parameters in schema order.
 
-A ‘properties’ schema with no `required` key at all keeps the legacy behavior
-for now (only properties with their own `default` are optional,
-`default_default` is not applied), so positional callers of such schemas are not
-re-bound, but it emits a `FutureWarning`: JSON Schema says no `required` key
-means nothing is required, and a future release will follow it. Say
-`'required': []` to make everything optional now, or list the required
-names to keep today’s signature. A malformed `required` (not a list) raises
+A ‘properties’ schema with no `required` key at all follows JSON Schema: nothing is
+required, so every property is optional and the signature is the same as with
+`'required': []`. (Before ju 0.1.47 only properties with their own `default` were
+optional there, and a `FutureWarning` announced this change; list the required
+names to keep that signature.) A malformed `required` (not a list) raises
 `ValueError`.
 
 ```pycon
@@ -187,6 +185,13 @@ unless they have their own default):
 <Sig (b: int, a: str = None)>
 >>> json_schema_to_signature(optional, default_default='')
 <Sig (b: int, a: str = '')>
+```
+
+No `required` key means nothing is required (JSON Schema):
+
+```pycon
+>>> json_schema_to_signature({'properties': {'a': {'type': 'string'}, 'b': {'type': 'integer'}}})
+<Sig (a: str = None, b: int = None)>
 ```
 
 ### ju.json_schema.merge_with_defaults(defaults, overwrites)

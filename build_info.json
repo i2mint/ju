@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-06T01:11:19Z",
+  "built_at": "2026-12-06T15:31:42Z",
   "package": {
     "name": "ju",
-    "version": "0.1.45",
+    "version": "0.1.46",
     "display_name": "ju",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "3150de0a8019e654ce40a370282cfa99bed76630",
-    "short_commit": "3150de0",
+    "commit": "3527d980d587323af1596781c963a770a0ea9c35",
+    "short_commit": "3527d98",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/ju",
-    "commit_url": "https://github.com/i2mint/ju/commit/3150de0a8019e654ce40a370282cfa99bed76630",
+    "commit_url": "https://github.com/i2mint/ju/commit/3527d980d587323af1596781c963a770a0ea9c35",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/ju",
-    "sha": "3150de0a8019e654ce40a370282cfa99bed76630",
+    "sha": "3527d980d587323af1596781c963a770a0ea9c35",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "47591614258",
-    "run_url": "https://github.com/i2mint/ju/actions/runs/47591614258",
+    "run_id": "47667262544",
+    "run_url": "https://github.com/i2mint/ju/actions/runs/47667262544",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -60,16 +60,16 @@
   },
   "pypi": {
     "checked": true,
-    "latest": "0.1.46",
+    "latest": "0.1.47",
     "relation": "behind",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/ju && cd ju\ngit checkout 3150de0a8019e654ce40a370282cfa99bed76630\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/ju && cd ju\ngit checkout 3527d980d587323af1596781c963a770a0ea9c35\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": false,
     "notes": [
-      "The documented version (0.1.45) is behind the latest release on PyPI (0.1.46): `pip install ju` gives newer code than these docs describe."
+      "The documented version (0.1.46) is behind the latest release on PyPI (0.1.47): `pip install ju` gives newer code than these docs describe."
     ]
   }
 }
