@@ -30,7 +30,6 @@ from inspect import Parameter
 from functools import partial
 import re
 import keyword
-import warnings
 from copy import deepcopy
 
 from pydantic import BaseModel
@@ -453,13 +452,11 @@ def json_schema_to_signature(
     first, optional ones after, each group keeping the schema's order, so positional
     calls bind required parameters in schema order.
 
-    A 'properties' schema with no ``required`` key at all keeps the legacy behavior
-    for now (only properties with their own ``default`` are optional,
-    ``default_default`` is not applied), so positional callers of such schemas are not
-    re-bound, but it emits a ``FutureWarning``: JSON Schema says no ``required`` key
-    means nothing is required, and a future release will follow it. Say
-    ``'required': []`` to make everything optional now, or list the required
-    names to keep today's signature. A malformed ``required`` (not a list) raises
+    A 'properties' schema with no ``required`` key at all follows JSON Schema: nothing is
+    required, so every property is optional and the signature is the same as with
+    ``'required': []``. (Before ju 0.1.47 only properties with their own ``default`` were
+    optional there, and a ``FutureWarning`` announced this change; list the required
+    names to keep that signature.) A malformed ``required`` (not a list) raises
     ``ValueError``.
 
     >>> schema = {'title': 'earth',
@@ -505,6 +502,11 @@ def json_schema_to_signature(
     <Sig (b: int, a: str = None)>
     >>> json_schema_to_signature(optional, default_default='')
     <Sig (b: int, a: str = '')>
+
+    No ``required`` key means nothing is required (JSON Schema):
+
+    >>> json_schema_to_signature({'properties': {'a': {'type': 'string'}, 'b': {'type': 'integer'}}})
+    <Sig (a: str = None, b: int = None)>
     """
     type_mapper = ensure_callable_mapper(type_mapper, default=default_annotation)
     params = []
@@ -530,11 +532,9 @@ def json_schema_to_signature(
     # Support JSON schema 'properties' (as before)
     elif "properties" in json_schema:
         properties = json_schema["properties"]
-        required = _required_names(json_schema)  # None when there is no such key
-        if required is None:
-            _warn_if_missing_required_will_change(properties)
+        required = _required_names(json_schema)  # empty when there is no such key
         for name, field in properties.items():
-            is_required = required is not None and name in required
+            is_required = name in required
             name = next(pynames)
             if (json_type := field.get("type", None)) is not None:
                 if not isinstance(json_type, list):
@@ -546,8 +546,6 @@ def json_schema_to_signature(
                 py_type = Parameter.empty
             if is_required:
                 default = Parameter.empty
-            elif required is None:  # legacy: no 'required' key, so no opinion
-                default = field.get("default", Parameter.empty)
             else:
                 default = field.get("default", default_default)
             params.append(
@@ -572,29 +570,10 @@ def json_schema_to_signature(
 # Utils
 
 
-def _warn_if_missing_required_will_change(properties: Mapping):
-    """Warn when a schema with no ``required`` key will be read differently once the
-    JSON Schema semantics (no ``required`` key means nothing is required) are adopted:
-    that is, when a property has no ``default`` of its own."""
-    if any(
-        not (isinstance(field, Mapping) and "default" in field)
-        for field in properties.values()
-    ):
-        warnings.warn(
-            "json_schema_to_signature: this schema has no 'required' key, so its "
-            "properties without a 'default' are currently required. In a future "
-            "release they will be optional (JSON Schema semantics), and optional "
-            "parameters will move after required ones. Add an explicit 'required' "
-            "list to keep today's signature.",
-            FutureWarning,
-            stacklevel=3,
-        )
-
-
 def _required_names(json_schema: dict):
-    """Names in the schema's top-level ``required`` list; None if there is no such key."""
+    """Names in the schema's top-level ``required`` list; none if there is no such key."""
     if "required" not in json_schema:
-        return None
+        return frozenset()
     required = json_schema["required"]
     if not isinstance(required, (list, tuple, set, frozenset)):
         raise ValueError(
