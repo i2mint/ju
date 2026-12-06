@@ -30,6 +30,7 @@ from inspect import Parameter
 from functools import partial
 import re
 import keyword
+import warnings
 from copy import deepcopy
 
 from pydantic import BaseModel
@@ -453,10 +454,13 @@ def json_schema_to_signature(
     calls bind required parameters in schema order.
 
     A 'properties' schema with no ``required`` key at all keeps the legacy behavior
-    (only properties with their own ``default`` are optional, ``default_default`` is
-    not applied), so positional callers of such schemas are not re-bound. Say
-    ``'required': []`` to make everything optional. A malformed ``required``
-    (not a list) raises ``ValueError``.
+    for now (only properties with their own ``default`` are optional,
+    ``default_default`` is not applied), so positional callers of such schemas are not
+    re-bound, but it emits a ``FutureWarning``: JSON Schema says no ``required`` key
+    means nothing is required, and a future release will follow it. Say
+    ``'required': []`` to make everything optional now, or list the required
+    names to keep today's signature. A malformed ``required`` (not a list) raises
+    ``ValueError``.
 
     >>> schema = {'title': 'earth',
     ...  'type': 'object',
@@ -527,6 +531,8 @@ def json_schema_to_signature(
     elif "properties" in json_schema:
         properties = json_schema["properties"]
         required = _required_names(json_schema)  # None when there is no such key
+        if required is None:
+            _warn_if_missing_required_will_change(properties)
         for name, field in properties.items():
             is_required = required is not None and name in required
             name = next(pynames)
@@ -564,6 +570,25 @@ def json_schema_to_signature(
 
 # -------------------------------------------------------------------------------------
 # Utils
+
+
+def _warn_if_missing_required_will_change(properties: Mapping):
+    """Warn when a schema with no ``required`` key will be read differently once the
+    JSON Schema semantics (no ``required`` key means nothing is required) are adopted:
+    that is, when a property has no ``default`` of its own."""
+    if any(
+        not (isinstance(field, Mapping) and "default" in field)
+        for field in properties.values()
+    ):
+        warnings.warn(
+            "json_schema_to_signature: this schema has no 'required' key, so its "
+            "properties without a 'default' are currently required. In a future "
+            "release they will be optional (JSON Schema semantics), and optional "
+            "parameters will move after required ones. Add an explicit 'required' "
+            "list to keep today's signature.",
+            FutureWarning,
+            stacklevel=3,
+        )
 
 
 def _required_names(json_schema: dict):
