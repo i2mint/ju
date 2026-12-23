@@ -26,7 +26,7 @@ Example usage:
 from typing import Union, Optional, Any, get_args, get_origin
 from collections import UserString
 from collections.abc import Mapping, Sequence, Callable
-from inspect import Parameter
+from inspect import Parameter, signature
 from functools import partial
 import re
 import keyword
@@ -107,13 +107,29 @@ def parametrized_param_to_type(
     type_mapping=DFLT_PY_JSON_TYPE_PAIRS,
     default=DFLT_JSON_TYPE,
 ):
-    """Return the JSON type of ``param``: that of the first ``type_mapping`` pair whose python type matches, else ``default``."""
+    """Return the JSON type of ``param``: that of the first ``type_mapping`` pair whose python type matches, else ``default``.
+
+    Both the annotation and the default value are looked at. A whole default doesn't make
+    a ``float`` an integer, though: in JSON an integer is a number too.
+
+    >>> def func(a: float = 1, b=1, c: int = 1): ...
+    >>> list(map(parametrized_param_to_type, signature(func).parameters.values()))
+    ['number', 'integer', 'integer']
+    """
+
     # TODO: validate type_mapping. (namely child before parent)
     #   If parent was before child, the child would never be reached.
-    for python_type, json_type in type_mapping:
-        if is_type(param, python_type):
-            return json_type
-    return default
+    def first_match(param):
+        for python_type, json_type in type_mapping:
+            if is_type(param, python_type):
+                return json_type
+        return default
+
+    json_type = first_match(param)
+    if json_type == "integer" and param.annotation is not Parameter.empty:
+        if first_match(param.replace(default=Parameter.empty)) == "number":
+            return "number"
+    return json_type
 
 
 DFLT_PARAM_TO_TYPE = partial(
