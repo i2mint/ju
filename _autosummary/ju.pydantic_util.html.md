@@ -269,7 +269,7 @@ Only supports basic types and required fields for demonstration.
 * **Return type:**
   [`type`](https://docs.python.org/3/builtins/functions.html#type)[`BaseModel`]
 
-### ju.pydantic_util.data_to_pydantic_model(data, name='DataBasedModel', , defaults=None, create_nested_models=True, mk_nested_name=None)
+### ju.pydantic_util.data_to_pydantic_model(data, name='DataBasedModel', `*`, defaults=None, create_nested_models=True, mk_nested_name=None)
 
 Generate a dynamic Pydantic model, optionally creating nested models for nested dictionaries.
 
@@ -532,7 +532,7 @@ The iterable-of-models version of `mk_pydantic_model`.
 * **Return type:**
   [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[`BaseModel`]
 
-### ju.pydantic_util.model_field_descriptions(model, default_description='No description provided', , prefix='')
+### ju.pydantic_util.model_field_descriptions(model, default_description='No description provided', `*`, prefix='')
 
 Extracts a dictionary of field paths and their descriptions from a Pydantic model,
 including nested models.
@@ -561,7 +561,7 @@ including nested models.
  'address.zipcode': 'ZIP code'}
 ```
 
-### ju.pydantic_util.pydantic_model_to_code(source, , ingress_transform=None, egress_transform=None, \*\*extra_json_schema_parser_kwargs)
+### ju.pydantic_util.pydantic_model_to_code(source, `*`, ingress_transform=None, egress_transform=None, \*\*extra_json_schema_parser_kwargs)
 
 Convert a model source (json string, dict, or pydantic model) to pydantic code.
 

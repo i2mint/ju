@@ -51,6 +51,15 @@ Example usage:
 
 Return the JSON type of `param`: that of the first `type_mapping` pair whose python type matches, else `default`.
 
+Both the annotation and the default value are looked at. A whole default doesn’t make
+a `float` an integer, though: in JSON an integer is a number too.
+
+```pycon
+>>> def func(a: float = 1, b=1, c: int = 1): ...
+>>> list(map(parametrized_param_to_type, signature(func).parameters.values()))
+['number', 'integer', 'integer']
+```
+
 ### ju.json_schema.OAS_NAME_KEY *= 'x-oas-name'*
 
 Keys of a `properties` entry that stand for an OpenAPI parameter or body property
@@ -224,6 +233,15 @@ with those from the second dictionary (overwrites) when they exist.
 ### ju.json_schema.parametrized_param_to_type(param, \*, type_mapping=((<class 'str'>, 'string'), (<class 'bool'>, 'boolean'), (<class 'int'>, 'integer'), (<class 'float'>, 'number'), (<class 'collections.abc.Mapping'>, 'object'), (collections.abc.Sequence[str], 'array'), (<class 'bytes'>, 'string'), (<class 'bytearray'>, 'string'), (<class 'memoryview'>, 'string'), (<class 'collections.UserString'>, 'string'), (<class 'collections.abc.Sequence'>, 'array')), default='string')
 
 Return the JSON type of `param`: that of the first `type_mapping` pair whose python type matches, else `default`.
+
+Both the annotation and the default value are looked at. A whole default doesn’t make
+a `float` an integer, though: in JSON an integer is a number too.
+
+```pycon
+>>> def func(a: float = 1, b=1, c: int = 1): ...
+>>> list(map(parametrized_param_to_type, signature(func).parameters.values()))
+['number', 'integer', 'integer']
+```
 
 ### ju.json_schema.print_dict(d)
 

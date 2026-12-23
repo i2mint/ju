@@ -82,7 +82,7 @@ Return `obj` unchanged.
 
 Return the `dot_digraph` of the `meshed` DAG of the code of `func`.
 
-### ju.util.ensure_callable_mapper(mapper, , default=Sentinel('NotSpecified'))
+### ju.util.ensure_callable_mapper(mapper, `*`, default=Sentinel('NotSpecified'))
 
 Will return a CallableMapper from the specification of a Mapper,
 which could be a Mapping itself, a callable, or (key, value) pairs.
@@ -108,7 +108,7 @@ requested key is not found.
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`KT`], `VT`]
 
-### ju.util.ensure_mapping_mapper(mapper, , default=Sentinel('NotSpecified'))
+### ju.util.ensure_mapping_mapper(mapper, `*`, default=Sentinel('NotSpecified'))
 
 Will return a MappingMapper (a dict really) from the specification of a Mapper,
 which could be a Mapping itself, a callable, or (key, value) pairs.
@@ -142,7 +142,7 @@ Returns a function that searches for a feature in a list of feature_processor_pa
 
 Returns the output of a feature based on a featurizer and a list of feature_output_pairs
 
-### ju.util.feature_switch(obj, , featurizer, feature_to_output_mapping, default)
+### ju.util.feature_switch(obj, `*`, featurizer, feature_to_output_mapping, default)
 
 Returns the output of a feature based on a featurizer and a mapping
 
@@ -243,7 +243,7 @@ annotations of `func` evaluated – all of them under
 
 Returns a function that switches between cases based on a feature
 
-### ju.util.truncate_dict_values(d, , max_list_size=2, max_string_size=66, middle_marker='...')
+### ju.util.truncate_dict_values(d, `*`, max_list_size=2, max_string_size=66, middle_marker='...')
 
 Returns a new dictionary with the same nested keys structure, where:
 

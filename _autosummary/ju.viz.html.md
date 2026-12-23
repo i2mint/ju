@@ -7,7 +7,7 @@ Visualization functions for Ju.
 | [`model_digraph`](#ju.viz.model_digraph)(model, \*[, dot, parent])   | Visualize Pydantic models using Graphviz, showing the relationship between models and their fields.   |
 |--------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------|
 
-### ju.viz.model_digraph(model, , dot=None, parent=None)
+### ju.viz.model_digraph(model, `*`, dot=None, parent=None)
 
 Visualize Pydantic models using Graphviz, showing the relationship between models
 and their fields.

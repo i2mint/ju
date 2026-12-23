@@ -274,7 +274,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Union</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">get_args</span><span class="p">,</span> <span class="n">get_origin</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">UserString</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapping</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">,</span> <span class="n">Callable</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">inspect</span><span class="w"> </span><span class="kn">import</span> <span class="n">Parameter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">inspect</span><span class="w"> </span><span class="kn">import</span> <span class="n">Parameter</span><span class="p">,</span> <span class="n">signature</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">re</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">keyword</span>
@@ -360,13 +360,29 @@
     <span class="n">type_mapping</span><span class="o">=</span><span class="n">DFLT_PY_JSON_TYPE_PAIRS</span><span class="p">,</span>
     <span class="n">default</span><span class="o">=</span><span class="n">DFLT_JSON_TYPE</span><span class="p">,</span>
 <span class="p">):</span>
-<span class="w">    </span><span class="sd">"""Return the JSON type of ``param``: that of the first ``type_mapping`` pair whose python type matches, else ``default``."""</span>
+<span class="w">    </span><span class="sd">"""Return the JSON type of ``param``: that of the first ``type_mapping`` pair whose python type matches, else ``default``.</span>
+
+<span class="sd">    Both the annotation and the default value are looked at. A whole default doesn't make</span>
+<span class="sd">    a ``float`` an integer, though: in JSON an integer is a number too.</span>
+
+<span class="sd">    &gt;&gt;&gt; def func(a: float = 1, b=1, c: int = 1): ...</span>
+<span class="sd">    &gt;&gt;&gt; list(map(parametrized_param_to_type, signature(func).parameters.values()))</span>
+<span class="sd">    ['number', 'integer', 'integer']</span>
+<span class="sd">    """</span>
+
     <span class="c1"># TODO: validate type_mapping. (namely child before parent)</span>
     <span class="c1">#   If parent was before child, the child would never be reached.</span>
-    <span class="k">for</span> <span class="n">python_type</span><span class="p">,</span> <span class="n">json_type</span> <span class="ow">in</span> <span class="n">type_mapping</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">is_type</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="n">python_type</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">json_type</span>
-    <span class="k">return</span> <span class="n">default</span></div>
+    <span class="k">def</span><span class="w"> </span><span class="nf">first_match</span><span class="p">(</span><span class="n">param</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">python_type</span><span class="p">,</span> <span class="n">json_type</span> <span class="ow">in</span> <span class="n">type_mapping</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">is_type</span><span class="p">(</span><span class="n">param</span><span class="p">,</span> <span class="n">python_type</span><span class="p">):</span>
+                <span class="k">return</span> <span class="n">json_type</span>
+        <span class="k">return</span> <span class="n">default</span>
+
+    <span class="n">json_type</span> <span class="o">=</span> <span class="n">first_match</span><span class="p">(</span><span class="n">param</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">json_type</span> <span class="o">==</span> <span class="s2">"integer"</span> <span class="ow">and</span> <span class="n">param</span><span class="o">.</span><span class="n">annotation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">Parameter</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">first_match</span><span class="p">(</span><span class="n">param</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="n">Parameter</span><span class="o">.</span><span class="n">empty</span><span class="p">))</span> <span class="o">==</span> <span class="s2">"number"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">"number"</span>
+    <span class="k">return</span> <span class="n">json_type</span></div>
 
 
 
@@ -1085,7 +1101,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=2307d2a5"></script>
+</div><script src="../../_static/documentation_options.js?v=8a47a6c3"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

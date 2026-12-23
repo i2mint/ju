@@ -188,7 +188,7 @@ Route(method='get', endpoint='/items')
 {'summary': 'List items', 'responses': {'200': {'description': 'An array of items'}}}
 ```
 
-#### update(\*\*F) → None.  Update D from mapping/iterable E and F.
+#### update(`[E]`\*\*F) → None.  Update D from mapping/iterable E and F.
 
 If E present and has a .keys() method, does:     for k in E.keys(): D[k] = E[k]
 If E present and lacks .keys() method, does:     for (k, v) in E: D[k] = v
@@ -226,7 +226,7 @@ Compare the generated client modules to the functions missing from them (a devel
 
 Compare the generated client modules to the spec’s operation ids (a development helper).
 
-### ju.oas.default_func_namer(method, path, details=None, , favor_operation_id=False)
+### ju.oas.default_func_namer(method, path, details=None, `*`, favor_operation_id=False)
 
 Default function name generator for OpenAPI routes.
 
@@ -261,7 +261,7 @@ It will handle:
 * **Return type:**
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 
-### ju.oas.generate_and_import_openapi_client(openapi_spec, output_dir=None, , file_format='json')
+### ju.oas.generate_and_import_openapi_client(openapi_spec, output_dir=None, `*`, file_format='json')
 
 openapi_spec: dict, or str (path to YAML/JSON file)
 output_dir: where to generate the client (default: temp dir)
@@ -270,7 +270,7 @@ file_format: ‘yaml’ or ‘json’ (used if openapi_spec is a dict)
 * **Returns:**
   imported client module
 
-### ju.oas.generate_openapi_client(openapi_spec, output_dir=None, , file_format='json')
+### ju.oas.generate_openapi_client(openapi_spec, output_dir=None, `*`, file_format='json')
 
 openapi_spec: dict, or str (path to YAML/JSON file)
 output_dir: where to generate the client (default: temp dir)
@@ -279,7 +279,7 @@ file_format: ‘yaml’ or ‘json’ (used if openapi_spec is a dict)
 * **Returns:**
   imported client module
 
-### ju.oas.get_routes(d, include_methods=('get', 'options', 'delete', 'patch', 'put', 'post', 'head'))
+### ju.oas.get_routes(d, include_methods=('options', 'post', 'delete', 'get', 'put', 'patch', 'head'))
 
 Takes OpenAPI specification dict ‘d’ and returns the key-paths to all the endpoints.
 
