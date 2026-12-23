@@ -109,27 +109,27 @@ def parametrized_param_to_type(
 ):
     """Return the JSON type of ``param``: that of the first ``type_mapping`` pair whose python type matches, else ``default``.
 
-    The annotation decides. The default value does when there is no annotation, when no
-    pair matches it, or when the value is of a narrower type (a ``str`` for a ``Sequence``).
+    Both the annotation and the default value are looked at. A whole default doesn't make
+    a ``float`` an integer, though: in JSON an integer is a number too.
 
-    >>> def func(a: float = 1, b=1, c: Sequence = "abc"): ...
+    >>> def func(a: float = 1, b=1, c: int = 1): ...
     >>> list(map(parametrized_param_to_type, signature(func).parameters.values()))
-    ['number', 'integer', 'string']
+    ['number', 'integer', 'integer']
     """
 
     # TODO: validate type_mapping. (namely child before parent)
     #   If parent was before child, the child would never be reached.
     def first_match(param):
-        json_types = (json for python, json in type_mapping if is_type(param, python))
-        return next(json_types, None)
+        for python_type, json_type in type_mapping:
+            if is_type(param, python_type):
+                return json_type
+        return default
 
-    json_type = first_match(param.replace(default=Parameter.empty))
-    if json_type is not None:
-        value_only = param.replace(annotation=Parameter.empty)
-        if not is_type(value_only, unwrap_optional(param.annotation)):
-            return json_type
     json_type = first_match(param)
-    return default if json_type is None else json_type
+    if json_type == "integer" and param.annotation is not Parameter.empty:
+        if first_match(param.replace(default=Parameter.empty)) == "number":
+            return "number"
+    return json_type
 
 
 DFLT_PARAM_TO_TYPE = partial(

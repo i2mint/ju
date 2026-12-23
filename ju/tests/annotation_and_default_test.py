@@ -1,12 +1,16 @@
-"""The annotation of a parameter decides its JSON type, not its default value."""
+"""The JSON type of parameters that have both an annotation and a default value."""
 
 from collections.abc import Mapping, Sequence
-from typing import Any, Literal, Optional, Union
+from typing import Any, Dict, Literal, Optional, TypedDict, Union
 
 import pytest
 
 from ju import function_to_json_schema
 from ju.rjsf import func_to_form_spec
+
+
+class Point(TypedDict):
+    x: int
 
 
 def _type(annotation, default):
@@ -27,6 +31,9 @@ def _type(annotation, default):
         (int, 2.0, "integer"),
         (int, None, "integer"),
         (Mapping, (), "object"),
+        # the default is a word that stands for no value
+        (int, "all", "string"),
+        (float, "auto", "string"),
         # the default is of a narrower type than the annotation
         (Sequence, "ab", "string"),
         (int, True, "boolean"),
@@ -36,6 +43,12 @@ def _type(annotation, default):
         (Union[int, str], "a", "string"),
         (Literal[1, 2], 1, "integer"),
         (object, [1], "array"),
+        (tuple[int, ...], (1, 2), "array"),
+        (list[Any], [1], "array"),
+        (list[Literal["x"]], ["x"], "array"),
+        (list[dict[str, int]], [{"a": 1}], "array"),
+        (Dict[str, Any], {"a": 1}, "object"),
+        (Point, {"x": 1}, "object"),
     ],
 )
 def test_type_of_an_annotated_parameter_with_a_default(annotation, default, expected):
