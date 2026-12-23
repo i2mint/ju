@@ -26,7 +26,7 @@ Example usage:
 from typing import Union, Optional, Any, get_args, get_origin
 from collections import UserString
 from collections.abc import Mapping, Sequence, Callable
-from inspect import Parameter
+from inspect import Parameter, signature
 from functools import partial
 import re
 import keyword
@@ -107,13 +107,29 @@ def parametrized_param_to_type(
     type_mapping=DFLT_PY_JSON_TYPE_PAIRS,
     default=DFLT_JSON_TYPE,
 ):
-    """Return the JSON type of ``param``: that of the first ``type_mapping`` pair whose python type matches, else ``default``."""
+    """Return the JSON type of ``param``: that of the first ``type_mapping`` pair whose python type matches, else ``default``.
+
+    The annotation decides. The default value does when there is no annotation, when no
+    pair matches it, or when the value is of a narrower type (a ``str`` for a ``Sequence``).
+
+    >>> def func(a: float = 1, b=1, c: Sequence = "abc"): ...
+    >>> list(map(parametrized_param_to_type, signature(func).parameters.values()))
+    ['number', 'integer', 'string']
+    """
+
     # TODO: validate type_mapping. (namely child before parent)
     #   If parent was before child, the child would never be reached.
-    for python_type, json_type in type_mapping:
-        if is_type(param, python_type):
+    def first_match(param):
+        json_types = (json for python, json in type_mapping if is_type(param, python))
+        return next(json_types, None)
+
+    json_type = first_match(param.replace(default=Parameter.empty))
+    if json_type is not None:
+        value_only = param.replace(annotation=Parameter.empty)
+        if not is_type(value_only, unwrap_optional(param.annotation)):
             return json_type
-    return default
+    json_type = first_match(param)
+    return default if json_type is None else json_type
 
 
 DFLT_PARAM_TO_TYPE = partial(
