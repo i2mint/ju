@@ -428,3 +428,82 @@ def test_openapi_funcs_with_a_parameters_list_schema_and_non_object_bodies():
     )
     func(a="v")
     assert sent[1][1]["json"] is None
+
+
+RECURSIVE_SPEC = yaml.safe_load("""
+openapi: 3.0.3
+paths:
+  /comments:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Comment'}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Author'}
+components:
+  schemas:
+    Comment:
+      type: object
+      required: [text]
+      properties:
+        text: {type: string}
+        parent: {$ref: '#/components/schemas/Comment'}
+        replies: {type: array, items: {$ref: '#/components/schemas/Comment'}}
+        author: {$ref: '#/components/schemas/Author'}
+        reviewer: {$ref: '#/components/schemas/Author'}
+    Author:
+      type: object
+      properties:
+        name: {type: string}
+        latest: {$ref: '#/components/schemas/Comment'}
+    Alias: {$ref: '#/components/schemas/Alias'}
+""")
+
+
+def test_a_schema_that_contains_itself_is_resolved_once():
+    comment = {"$ref": "#/components/schemas/Comment"}
+    author = {"$ref": "#/components/schemas/Author"}
+    route = Routes(RECURSIVE_SPEC)["post", "/comments"]
+    properties = route.params["properties"]
+    assert route.params["required"] == ["text"]
+    assert properties["parent"] == comment
+    assert properties["replies"] == {"type": "array", "items": comment}
+    # next to each other is not inside each other: both are resolved
+    assert properties["author"] == properties["reviewer"]
+    assert properties["author"]["properties"] == {
+        "name": {"type": "string"},
+        "latest": comment,
+    }
+    response = route.output_specs["200"]["content"]["application/json"]["schema"]
+    latest = response["properties"]["latest"]["properties"]
+    assert latest["author"] == latest["reviewer"] == author
+
+
+def test_a_recursive_body_gives_a_signature_and_a_function():
+    from ju.json_schema import json_schema_to_signature
+    from ju.oas import openapi_to_funcs
+
+    params = Routes(RECURSIVE_SPEC)["post", "/comments"].params
+    names = {"text", "parent", "replies", "author", "reviewer"}
+    assert set(json_schema_to_signature(params).names) == names
+    assert len(list(openapi_to_funcs(RECURSIVE_SPEC))) == 1
+
+
+def test_a_reference_to_itself_alone_stays():
+    from ju.oas import resolve_refs
+
+    alias = {"$ref": "#/components/schemas/Alias"}
+    resolved = resolve_refs(RECURSIVE_SPEC, {"a": [alias]})
+    assert resolved == {"a": [alias]} and resolved["a"][0] is not alias
+
+
+def test_schemas_that_refer_to_each_other_in_too_many_ways_are_refused():
+    from ju.oas import resolve_refs
+
+    refs = {str(i): {"$ref": f"#/{i}"} for i in range(30)}
+    with pytest.raises(RecursionError, match="Too many"):
+        resolve_refs({i: {"properties": refs} for i in refs}, refs)

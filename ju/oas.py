@@ -408,31 +408,59 @@ class Route:
 #     return glom(oas, ref_path)
 
 
+#: How often one `resolve_refs` call may come back to a reference it is resolving.
+MAX_REF_RETURNS = 10_000
+
+
 def resolve_refs(open_api_spec: dict, d: dict) -> dict:
     """
     Recursively resolves all references in 'd' using 'open_api_spec'.
 
+    A reference that leads back to itself (a tree node with child nodes) is resolved
+    once, and stays as it is where it comes back. Raises a RecursionError if the schemas
+    refer to each other in too many ways to write them all out (``MAX_REF_RETURNS``).
+
     :param open_api_spec: The complete OpenAPI specification as a dictionary.
     :param d: The dictionary in which references need to be resolved.
     :return: The dictionary with all references resolved.
+
+    >>> children = {'type': 'array', 'items': {'$ref': '#/Node'}}
+    >>> spec = {'Node': {'type': 'object', 'properties': {'children': children}}}
+    >>> node = resolve_refs(spec, {'$ref': '#/Node'})
+    >>> node['type'], node['properties']['children']
+    ('object', {'type': 'array', 'items': {'$ref': '#/Node'}})
     """
-    if isinstance(d, dict):
-        if "$ref" in d:
-            # Extract the path from the reference and resolve it
-            ref_path = d["$ref"].split("/")[1:]
-            ref_value = open_api_spec
-            for key in ref_path:
-                ref_value = ref_value.get(key, {})
-            return resolve_refs(open_api_spec, ref_value)
+    n_returns = 0
+
+    def resolve(d, resolving: frozenset):
+        """'d' resolved, except for the references in 'resolving'."""
+        nonlocal n_returns
+        if isinstance(d, dict):
+            if "$ref" in d:
+                ref = d["$ref"]
+                if ref in resolving:
+                    n_returns += 1
+                    if n_returns > MAX_REF_RETURNS:
+                        raise RecursionError(
+                            f"Too many schemas refer to each other to resolve {ref}"
+                        )
+                    return dict(d)
+                # Extract the path from the reference and resolve it
+                ref_value = open_api_spec
+                for key in ref.split("/")[1:]:
+                    ref_value = ref_value.get(key, {})
+                return resolve(ref_value, resolving | {ref})
+            else:
+                # Recursively resolve references in each key-value pair
+                return {k: resolve(v, resolving) for k, v in d.items()}
+        elif isinstance(d, list):
+            # Recursively resolve references in each item of the list
+            return [resolve(item, resolving) for item in d]
         else:
-            # Recursively resolve references in each key-value pair
-            return {k: resolve_refs(open_api_spec, v) for k, v in d.items()}
-    elif isinstance(d, list):
-        # Recursively resolve references in each item of the list
-        return [resolve_refs(open_api_spec, item) for item in d]
-    else:
-        # If 'd' is neither a dict nor a list, return it as is
-        return d
+            # If 'd' is neither a dict nor a list, return it as is
+            return d
+
+    return resolve(d, frozenset())
 
 
 # --------------------------------------------------------------------------------------
