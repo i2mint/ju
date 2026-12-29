@@ -248,6 +248,7 @@
           <h1>Source code for ju.oas</h1><div class="highlight"><pre>
 <span></span><span class="sd">"""OpenAPI specification tools."""</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">copy</span><span class="w"> </span><span class="kn">import</span> <span class="n">deepcopy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Iterator</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">cached_property</span><span class="p">,</span> <span class="n">partial</span>
@@ -680,33 +681,63 @@
 <span class="c1">#     return glom(oas, ref_path)</span>
 
 
+<span class="c1">#: How many references `resolve_refs` follows where some lead back to themselves.</span>
+<span class="n">MAX_RECURSIVE_REFS</span> <span class="o">=</span> <span class="mi">100_000</span>
+
+
 <div class="viewcode-block" id="resolve_refs">
 <a class="viewcode-back" href="../../_autosummary/ju.oas.html#ju.oas.resolve_refs">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">resolve_refs</span><span class="p">(</span><span class="n">open_api_spec</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">d</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Recursively resolves all references in 'd' using 'open_api_spec'.</span>
 
+<span class="sd">    A reference that leads back to itself (a tree node with child nodes) is resolved</span>
+<span class="sd">    once, and stays as it is where it comes back: look it up in the specification. Raises</span>
+<span class="sd">    a RecursionError if the schemas refer to each other in too many ways to write them all</span>
+<span class="sd">    out (``MAX_RECURSIVE_REFS``).</span>
+
 <span class="sd">    :param open_api_spec: The complete OpenAPI specification as a dictionary.</span>
 <span class="sd">    :param d: The dictionary in which references need to be resolved.</span>
 <span class="sd">    :return: The dictionary with all references resolved.</span>
+
+<span class="sd">    &gt;&gt;&gt; children = {'type': 'array', 'items': {'$ref': '#/Node'}}</span>
+<span class="sd">    &gt;&gt;&gt; spec = {'Node': {'type': 'object', 'properties': {'children': children}}}</span>
+<span class="sd">    &gt;&gt;&gt; node = resolve_refs(spec, {'$ref': '#/Node'})</span>
+<span class="sd">    &gt;&gt;&gt; node['type'], node['properties']['children']</span>
+<span class="sd">    ('object', {'type': 'array', 'items': {'$ref': '#/Node'}})</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-        <span class="k">if</span> <span class="s2">"$ref"</span> <span class="ow">in</span> <span class="n">d</span><span class="p">:</span>
-            <span class="c1"># Extract the path from the reference and resolve it</span>
-            <span class="n">ref_path</span> <span class="o">=</span> <span class="n">d</span><span class="p">[</span><span class="s2">"$ref"</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="mi">1</span><span class="p">:]</span>
-            <span class="n">ref_value</span> <span class="o">=</span> <span class="n">open_api_spec</span>
-            <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">ref_path</span><span class="p">:</span>
-                <span class="n">ref_value</span> <span class="o">=</span> <span class="n">ref_value</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">{})</span>
-            <span class="k">return</span> <span class="n">resolve_refs</span><span class="p">(</span><span class="n">open_api_spec</span><span class="p">,</span> <span class="n">ref_value</span><span class="p">)</span>
+    <span class="n">n_refs</span><span class="p">,</span> <span class="n">is_recursive</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">False</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">resolve</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">resolving</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""'d' resolved, except for the references in 'resolving'."""</span>
+        <span class="k">nonlocal</span> <span class="n">n_refs</span><span class="p">,</span> <span class="n">is_recursive</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+            <span class="n">ref</span> <span class="o">=</span> <span class="n">d</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"$ref"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">ref</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>  <span class="c1"># else a property may have that name</span>
+                <span class="n">n_refs</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="n">is_recursive</span> <span class="o">=</span> <span class="n">is_recursive</span> <span class="ow">or</span> <span class="n">ref</span> <span class="ow">in</span> <span class="n">resolving</span>
+                <span class="k">if</span> <span class="n">is_recursive</span> <span class="ow">and</span> <span class="n">n_refs</span> <span class="o">&gt;</span> <span class="n">MAX_RECURSIVE_REFS</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">RecursionError</span><span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"Too many schemas refer to each other to resolve </span><span class="si">{</span><span class="n">ref</span><span class="si">}</span><span class="s2">"</span>
+                    <span class="p">)</span>
+                <span class="k">if</span> <span class="n">ref</span> <span class="ow">in</span> <span class="n">resolving</span><span class="p">:</span>
+                    <span class="k">return</span> <span class="n">deepcopy</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
+                <span class="c1"># Extract the path from the reference and resolve it</span>
+                <span class="n">ref_value</span> <span class="o">=</span> <span class="n">open_api_spec</span>
+                <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">ref</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)[</span><span class="mi">1</span><span class="p">:]:</span>
+                    <span class="n">ref_value</span> <span class="o">=</span> <span class="n">ref_value</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="p">{})</span>
+                <span class="k">return</span> <span class="n">resolve</span><span class="p">(</span><span class="n">ref_value</span><span class="p">,</span> <span class="n">resolving</span> <span class="o">|</span> <span class="p">{</span><span class="n">ref</span><span class="p">})</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="c1"># Recursively resolve references in each key-value pair</span>
+                <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">resolve</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">resolving</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">d</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+            <span class="c1"># Recursively resolve references in each item of the list</span>
+            <span class="k">return</span> <span class="p">[</span><span class="n">resolve</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="n">resolving</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">d</span><span class="p">]</span>
         <span class="k">else</span><span class="p">:</span>
-            <span class="c1"># Recursively resolve references in each key-value pair</span>
-            <span class="k">return</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">resolve_refs</span><span class="p">(</span><span class="n">open_api_spec</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">d</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
-    <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-        <span class="c1"># Recursively resolve references in each item of the list</span>
-        <span class="k">return</span> <span class="p">[</span><span class="n">resolve_refs</span><span class="p">(</span><span class="n">open_api_spec</span><span class="p">,</span> <span class="n">item</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">d</span><span class="p">]</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="c1"># If 'd' is neither a dict nor a list, return it as is</span>
-        <span class="k">return</span> <span class="n">d</span></div>
+            <span class="c1"># If 'd' is neither a dict nor a list, return it as is</span>
+            <span class="k">return</span> <span class="n">d</span>
+
+    <span class="k">return</span> <span class="n">resolve</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="nb">frozenset</span><span class="p">())</span></div>
 
 
 
@@ -1416,7 +1447,7 @@
       
     </aside>
   </div>
-</div><script src="../../_static/documentation_options.js?v=8a47a6c3"></script>
+</div><script src="../../_static/documentation_options.js?v=28305784"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/scripts/furo.js?v=46bd48cc"></script>

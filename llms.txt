@@ -14,7 +14,7 @@
 - [ju.traitlets_util](_autosummary/ju.traitlets_util.html.md): Utils for traitlets
 - [ju.util](_autosummary/ju.util.html.md): Ju base utils.
 - [ju.viz](_autosummary/ju.viz.html.md): Visualization functions for Ju.
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-23 17:16 UTC from commit fd8769c on branch master, for ju 0....
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-29 19:25 UTC from commit 14aac94 on branch master, for ju 0....
 
 ## Optional
 

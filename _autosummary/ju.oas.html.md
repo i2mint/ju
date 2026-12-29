@@ -8,6 +8,7 @@ OpenAPI specification tools.
 |---------------------------------------------------------------------|------------------------------------------------------------------------------------|
 | [`BODY_IN`](#ju.oas.BODY_IN)            | The `OAS_IN_KEY` of a property that comes from the request body.                   |
 | [`PARAM_IN`](#ju.oas.PARAM_IN)           | The `OAS_IN_KEY` of a parameter that does not say where it goes (invalid OpenAPI). |
+| [`MAX_RECURSIVE_REFS`](#ju.oas.MAX_RECURSIVE_REFS) | How many references `resolve_refs` follows where some lead back to themselves.     |
 
 ### Functions
 
@@ -54,6 +55,10 @@ The `OAS_IN_KEY` of a property that comes from the request body.
 ### ju.oas.BODY_MEDIA_TYPES *= ('application/x-www-form-urlencoded', 'multipart/form-data')*
 
 Non-JSON request body media types `Route.params` reads, in order of preference.
+
+### ju.oas.MAX_RECURSIVE_REFS *= 100000*
+
+How many references `resolve_refs` follows where some lead back to themselves.
 
 ### *class* ju.oas.OpenApiFunc(\*, method, uri, base_url, param_schema, get_response=<function default_get_response>, response_egress=None, name=None, qualname=None, doc=None)
 
@@ -279,7 +284,7 @@ file_format: ‘yaml’ or ‘json’ (used if openapi_spec is a dict)
 * **Returns:**
   imported client module
 
-### ju.oas.get_routes(d, include_methods=('options', 'post', 'delete', 'get', 'put', 'patch', 'head'))
+### ju.oas.get_routes(d, include_methods=('put', 'head', 'patch', 'get', 'delete', 'post', 'options'))
 
 Takes OpenAPI specification dict ‘d’ and returns the key-paths to all the endpoints.
 
@@ -342,6 +347,11 @@ that the schema is for an array of objects, and not just a single object.
 
 Recursively resolves all references in ‘d’ using ‘open_api_spec’.
 
+A reference that leads back to itself (a tree node with child nodes) is resolved
+once, and stays as it is where it comes back: look it up in the specification. Raises
+a RecursionError if the schemas refer to each other in too many ways to write them all
+out (`MAX_RECURSIVE_REFS`).
+
 * **Parameters:**
   * **open_api_spec** ([`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)) – The complete OpenAPI specification as a dictionary.
   * **d** ([`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)) – The dictionary in which references need to be resolved.
@@ -349,6 +359,14 @@ Recursively resolves all references in ‘d’ using ‘open_api_spec’.
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 * **Returns:**
   The dictionary with all references resolved.
+
+```pycon
+>>> children = {'type': 'array', 'items': {'$ref': '#/Node'}}
+>>> spec = {'Node': {'type': 'object', 'properties': {'children': children}}}
+>>> node = resolve_refs(spec, {'$ref': '#/Node'})
+>>> node['type'], node['properties']['children']
+('object', {'type': 'array', 'items': {'$ref': '#/Node'}})
+```
 
 ### ju.oas.return_empty_dict_on_error(e)
 

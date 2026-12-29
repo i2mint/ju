@@ -270,6 +270,9 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#ju.oas.PARAM_IN" title="ju.oas.PARAM_IN"><code class="xref py py-obj docutils literal notranslate"><span class="pre">PARAM_IN</span></code></a></p></td>
 <td><p>The <code class="code docutils literal notranslate"><span class="pre">OAS_IN_KEY</span></code> of a parameter that does not say where it goes (invalid OpenAPI).</p></td>
 </tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#ju.oas.MAX_RECURSIVE_REFS" title="ju.oas.MAX_RECURSIVE_REFS"><code class="xref py py-obj docutils literal notranslate"><span class="pre">MAX_RECURSIVE_REFS</span></code></a></p></td>
+<td><p>How many references <code class="code docutils literal notranslate"><span class="pre">resolve_refs</span></code> follows where some lead back to themselves.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -374,6 +377,12 @@ represents an array of objects, and not just a single object.</p>
 <dt class="sig sig-object py" id="ju.oas.BODY_MEDIA_TYPES">
 <span class="sig-prename descclassname"><span class="pre">ju.oas.</span></span><span class="sig-name descname"><span class="pre">BODY_MEDIA_TYPES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('application/x-www-form-urlencoded',</span> <span class="pre">'multipart/form-data')</span></span><a class="headerlink" href="#ju.oas.BODY_MEDIA_TYPES" title="Link to this definition">¶</a></dt>
 <dd><p>Non-JSON request body media types <code class="code docutils literal notranslate"><span class="pre">Route.params</span></code> reads, in order of preference.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="ju.oas.MAX_RECURSIVE_REFS">
+<span class="sig-prename descclassname"><span class="pre">ju.oas.</span></span><span class="sig-name descname"><span class="pre">MAX_RECURSIVE_REFS</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">100000</span></span><a class="headerlink" href="#ju.oas.MAX_RECURSIVE_REFS" title="Link to this definition">¶</a></dt>
+<dd><p>How many references <code class="code docutils literal notranslate"><span class="pre">resolve_refs</span></code> follows where some lead back to themselves.</p>
 </dd></dl>
 
 <dl class="py class">
@@ -644,7 +653,7 @@ file_format: ‘yaml’ or ‘json’ (used if openapi_spec is a dict)</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="ju.oas.get_routes">
-<span class="sig-prename descclassname"><span class="pre">ju.oas.</span></span><span class="sig-name descname"><span class="pre">get_routes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">d</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">include_methods</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">('post',</span> <span class="pre">'head',</span> <span class="pre">'patch',</span> <span class="pre">'options',</span> <span class="pre">'delete',</span> <span class="pre">'put',</span> <span class="pre">'get')</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ju/oas.html#get_routes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ju.oas.get_routes" title="Link to this definition">¶</a></dt>
+<span class="sig-prename descclassname"><span class="pre">ju.oas.</span></span><span class="sig-name descname"><span class="pre">get_routes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">d</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">include_methods</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">('patch',</span> <span class="pre">'put',</span> <span class="pre">'get',</span> <span class="pre">'post',</span> <span class="pre">'delete',</span> <span class="pre">'options',</span> <span class="pre">'head')</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ju/oas.html#get_routes"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ju.oas.get_routes" title="Link to this definition">¶</a></dt>
 <dd><p>Takes OpenAPI specification dict ‘d’ and returns the key-paths to all the endpoints.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
@@ -728,6 +737,10 @@ that the schema is for an array of objects, and not just a single object.</p>
 <dt class="sig sig-object py" id="ju.oas.resolve_refs">
 <span class="sig-prename descclassname"><span class="pre">ju.oas.</span></span><span class="sig-name descname"><span class="pre">resolve_refs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">open_api_spec</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">d</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/ju/oas.html#resolve_refs"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#ju.oas.resolve_refs" title="Link to this definition">¶</a></dt>
 <dd><p>Recursively resolves all references in ‘d’ using ‘open_api_spec’.</p>
+<p>A reference that leads back to itself (a tree node with child nodes) is resolved
+once, and stays as it is where it comes back: look it up in the specification. Raises
+a RecursionError if the schemas refer to each other in too many ways to write them all
+out (<code class="docutils literal notranslate"><span class="pre">MAX_RECURSIVE_REFS</span></code>).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -742,6 +755,13 @@ that the schema is for an array of objects, and not just a single object.</p>
 <dd class="field-odd"><p>The dictionary with all references resolved.</p>
 </dd>
 </dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">children</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'type'</span><span class="p">:</span> <span class="s1">'array'</span><span class="p">,</span> <span class="s1">'items'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'$ref'</span><span class="p">:</span> <span class="s1">'#/Node'</span><span class="p">}}</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">spec</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'Node'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'type'</span><span class="p">:</span> <span class="s1">'object'</span><span class="p">,</span> <span class="s1">'properties'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'children'</span><span class="p">:</span> <span class="n">children</span><span class="p">}}}</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">node</span> <span class="o">=</span> <span class="n">resolve_refs</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="p">{</span><span class="s1">'$ref'</span><span class="p">:</span> <span class="s1">'#/Node'</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">node</span><span class="p">[</span><span class="s1">'type'</span><span class="p">],</span> <span class="n">node</span><span class="p">[</span><span class="s1">'properties'</span><span class="p">][</span><span class="s1">'children'</span><span class="p">]</span>
+<span class="go">('object', {'type': 'array', 'items': {'$ref': '#/Node'}})</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -814,6 +834,7 @@ This function is just for demonstration and should be removed in production code
 <li><a class="reference internal" href="#ju.oas.ArrayOf"><code class="docutils literal notranslate"><span class="pre">ArrayOf</span></code></a></li>
 <li><a class="reference internal" href="#ju.oas.BODY_IN"><code class="docutils literal notranslate"><span class="pre">BODY_IN</span></code></a></li>
 <li><a class="reference internal" href="#ju.oas.BODY_MEDIA_TYPES"><code class="docutils literal notranslate"><span class="pre">BODY_MEDIA_TYPES</span></code></a></li>
+<li><a class="reference internal" href="#ju.oas.MAX_RECURSIVE_REFS"><code class="docutils literal notranslate"><span class="pre">MAX_RECURSIVE_REFS</span></code></a></li>
 <li><a class="reference internal" href="#ju.oas.OpenApiFunc"><code class="docutils literal notranslate"><span class="pre">OpenApiFunc</span></code></a></li>
 <li><a class="reference internal" href="#ju.oas.PARAM_IN"><code class="docutils literal notranslate"><span class="pre">PARAM_IN</span></code></a></li>
 <li><a class="reference internal" href="#ju.oas.Route"><code class="docutils literal notranslate"><span class="pre">Route</span></code></a><ul>
@@ -860,7 +881,7 @@ This function is just for demonstration and should be removed in production code
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=8a47a6c3"></script>
+</div><script src="../_static/documentation_options.js?v=28305784"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>

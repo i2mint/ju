@@ -1,4 +1,4 @@
-> built 2026-12-23 17:16 UTC from fd8769c (master) · ju 0.1.47. Details: build_info.json
+> built 2026-12-29 19:25 UTC from 14aac94 (master) · ju 0.1.48. Details: build_info.json
 
 # index.html.md
 
@@ -607,6 +607,7 @@ OpenAPI specification tools.
 |---------------------------------------------------------------------|------------------------------------------------------------------------------------|
 | [`BODY_IN`](_autosummary/ju.oas.html.md#ju.oas.BODY_IN)            | The `OAS_IN_KEY` of a property that comes from the request body.                   |
 | [`PARAM_IN`](_autosummary/ju.oas.html.md#ju.oas.PARAM_IN)           | The `OAS_IN_KEY` of a parameter that does not say where it goes (invalid OpenAPI). |
+| [`MAX_RECURSIVE_REFS`](_autosummary/ju.oas.html.md#ju.oas.MAX_RECURSIVE_REFS) | How many references `resolve_refs` follows where some lead back to themselves.     |
 
 ### Functions
 
@@ -653,6 +654,10 @@ The `OAS_IN_KEY` of a property that comes from the request body.
 ### ju.oas.BODY_MEDIA_TYPES *= ('application/x-www-form-urlencoded', 'multipart/form-data')*
 
 Non-JSON request body media types `Route.params` reads, in order of preference.
+
+### ju.oas.MAX_RECURSIVE_REFS *= 100000*
+
+How many references `resolve_refs` follows where some lead back to themselves.
 
 ### *class* ju.oas.OpenApiFunc(\*, method, uri, base_url, param_schema, get_response=<function default_get_response>, response_egress=None, name=None, qualname=None, doc=None)
 
@@ -878,7 +883,7 @@ file_format: ‘yaml’ or ‘json’ (used if openapi_spec is a dict)
 * **Returns:**
   imported client module
 
-### ju.oas.get_routes(d, include_methods=('options', 'post', 'delete', 'get', 'put', 'patch', 'head'))
+### ju.oas.get_routes(d, include_methods=('put', 'head', 'patch', 'get', 'delete', 'post', 'options'))
 
 Takes OpenAPI specification dict ‘d’ and returns the key-paths to all the endpoints.
 
@@ -941,6 +946,11 @@ that the schema is for an array of objects, and not just a single object.
 
 Recursively resolves all references in ‘d’ using ‘open_api_spec’.
 
+A reference that leads back to itself (a tree node with child nodes) is resolved
+once, and stays as it is where it comes back: look it up in the specification. Raises
+a RecursionError if the schemas refer to each other in too many ways to write them all
+out (`MAX_RECURSIVE_REFS`).
+
 * **Parameters:**
   * **open_api_spec** ([`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)) – The complete OpenAPI specification as a dictionary.
   * **d** ([`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)) – The dictionary in which references need to be resolved.
@@ -948,6 +958,14 @@ Recursively resolves all references in ‘d’ using ‘open_api_spec’.
   [`dict`](https://docs.python.org/3/builtins/stdtypes.html#dict)
 * **Returns:**
   The dictionary with all references resolved.
+
+```pycon
+>>> children = {'type': 'array', 'items': {'$ref': '#/Node'}}
+>>> spec = {'Node': {'type': 'object', 'properties': {'children': children}}}
+>>> node = resolve_refs(spec, {'$ref': '#/Node'})
+>>> node['type'], node['properties']['children']
+('object', {'type': 'array', 'items': {'$ref': '#/Node'}})
+```
 
 ### ju.oas.return_empty_dict_on_error(e)
 
@@ -2289,18 +2307,18 @@ See also the online tool: [https://navneethg.github.io/jsonschemaviewer/](https:
 
 # About this build
 
-This documentation was built on **2026-12-23 17:16 UTC** from commit fd8769c on branch master, for **ju 0.1.47** (from pyproject.toml).
+This documentation was built on **2026-12-29 19:25 UTC** from commit 14aac94 on branch master, for **ju 0.1.48** (from pyproject.toml).
 
 #### WARNING
 The documentation and the package may be misaligned:
 
-- The documented version (0.1.47) is behind the latest release on PyPI (0.1.48): `pip install ju` gives newer code than these docs describe.
+- The documented version (0.1.48) is behind the latest release on PyPI (0.1.49): `pip install ju` gives newer code than these docs describe.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | fd8769ccf9c46c8a089b64fe6fa0879bf748df42 |
+| Commit              | 14aac941246ca630b5dbf7a29fb2a62ea959d963 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -2311,15 +2329,15 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/ju                                                                     |
-| Run          | 51391707153                                                                   |
+| Run          | 52595787560                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | fd8769ccf9c46c8a089b64fe6fa0879bf748df42 (in the history of the built commit) |
+| Event commit | 14aac941246ca630b5dbf7a29fb2a62ea959d963 (in the history of the built commit) |
 
 ## Tools
 
 |          |         |
 |----------|---------|
-| epythet  | 0.2.31  |
+| epythet  | 0.2.36  |
 | Sphinx   | 9.1.1   |
 | docutils | 0.22.4  |
 | Python   | 3.12.16 |
@@ -2338,14 +2356,14 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.1.48, newer than the documented version (0.1.47).
+Latest release: 0.1.49, newer than the documented version (0.1.48).
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/ju && cd ju
-git checkout fd8769ccf9c46c8a089b64fe6fa0879bf748df42
-pip install "epythet==0.2.31"
+git checkout 14aac941246ca630b5dbf7a29fb2a62ea959d963
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

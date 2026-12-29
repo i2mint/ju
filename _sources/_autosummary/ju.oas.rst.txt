@@ -11,6 +11,7 @@ ju.oas
       BODY_MEDIA_TYPES
       BODY_IN
       PARAM_IN
+      MAX_RECURSIVE_REFS
    
    .. rubric:: Functions
 
